@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow</title>
+<style>
+/* ── Reset & Base ─────────────────────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+    --bg: #f5f6fa; --surface: #ffffff; --text: #2d3436;
+    --text-muted: #636e72; --border: #dfe6e9; --primary: #0984e3;
+    --primary-hover: #0770c2; --danger: #d63031; --danger-hover: #b71c1c;
+    --success: #00b894; --warning: #fdcb6e; --critical: #e17055;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --shadow-hover: 0 4px 12px rgba(0,0,0,0.12);
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+}
+
+a { color: var(--primary); text-decoration: none; cursor: pointer; }
+a:hover { text-decoration: underline; }
+
+.container { max-width: 960px; margin: 0 auto; padding: 0 1rem; }
+.hidden { display: none !important; }
+
+/* ── Navbar ──────────────────────────────────────────────── */
+.navbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0.75rem 0; position: sticky; top: 0; z-index: 100;
+}
+.navbar .container { display: flex; align-items: center; justify-content: space-between; }
+.nav-brand { font-size: 1.25rem; font-weight: 700; color: var(--text); }
+.nav-brand:hover { text-decoration: none; }
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.btn {
+    display: inline-block; padding: 0.5rem 1rem; border: 1px solid transparent;
+    border-radius: var(--radius); font-size: 0.875rem; font-weight: 500;
+    cursor: pointer; transition: background 0.15s, box-shadow 0.15s;
+    text-decoration: none; line-height: 1.4; font-family: inherit;
+}
+.btn:hover { text-decoration: none; }
+.btn-sm { padding: 0.3rem 0.65rem; font-size: 0.8rem; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { background: var(--bg); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: var(--danger-hover); }
+
+/* ── Flash Messages ──────────────────────────────────────── */
+#flash-container { margin-top: 1rem; }
+.flash {
+    padding: 0.75rem 1rem; border-radius: var(--radius);
+    margin-bottom: 0.5rem; font-size: 0.9rem;
+    transition: opacity 0.3s;
+}
+.flash-success { background: #dfe6da; color: #2d6a2e; }
+.flash-error { background: #fddede; color: #a02020; }
+
+/* ── Page Header ─────────────────────────────────────────── */
+.page-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin: 1.5rem 0 1rem; gap: 1rem; flex-wrap: wrap;
+}
+.page-header h1 { font-size: 1.5rem; }
+.subtitle { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem; }
+.header-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+
+/* ── Project Grid (Dashboard) ────────────────────────────── */
+.project-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem; margin-bottom: 2rem;
+}
+.project-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem;
+    box-shadow: var(--shadow); transition: box-shadow 0.2s, transform 0.2s;
+    color: var(--text); display: block; cursor: pointer;
+}
+.project-card:hover {
+    box-shadow: var(--shadow-hover); transform: translateY(-2px);
+    text-decoration: none; color: var(--text);
+}
+.project-card-header h2 { font-size: 1.1rem; margin-bottom: 0.25rem; }
+.project-desc { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem; }
+.project-stats { display: flex; gap: 1.25rem; margin-bottom: 0.75rem; }
+.stat { text-align: center; }
+.stat-num { display: block; font-weight: 700; font-size: 1.1rem; }
+.stat-label { font-size: 0.75rem; color: var(--text-muted); }
+
+/* ── Progress Bar ────────────────────────────────────────── */
+.progress-bar-container {
+    height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+}
+.progress-bar {
+    height: 100%; background: var(--success); border-radius: 3px;
+    transition: width 0.3s;
+}
+
+/* ── Summary Bar ─────────────────────────────────────────── */
+.summary-bar {
+    display: flex; align-items: center; gap: 1rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0.75rem 1rem;
+    margin-bottom: 1rem; flex-wrap: wrap; font-size: 0.875rem;
+}
+.summary-count { font-weight: 700; }
+.summary-todo .summary-count { color: var(--text-muted); }
+.summary-progress .summary-count { color: var(--primary); }
+.summary-done .summary-count { color: var(--success); }
+
+/* ── Filters ─────────────────────────────────────────────── */
+.filters { margin-bottom: 1rem; }
+.filter-form {
+    display: flex; gap: 1rem; flex-wrap: wrap;
+    align-items: center; font-size: 0.875rem;
+}
+.filter-form label {
+    color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem;
+}
+.filter-form select {
+    padding: 0.35rem 0.5rem; border: 1px solid var(--border);
+    border-radius: var(--radius); font-size: 0.85rem; background: var(--surface);
+}
+
+/* ── Task List ───────────────────────────────────────────── */
+.task-list { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem; }
+.task-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 4px solid var(--border); border-radius: var(--radius);
+    padding: 0.75rem 1rem; box-shadow: var(--shadow);
+}
+.task-card.priority-critical { border-left-color: var(--critical); }
+.task-card.priority-high { border-left-color: var(--danger); }
+.task-card.priority-medium { border-left-color: var(--warning); }
+.task-card.priority-low { border-left-color: #b2bec3; }
+.task-card.overdue { background: #fff5f5; }
+.task-main { display: flex; align-items: flex-start; gap: 0.75rem; }
+
+/* ── Status Toggle Button ────────────────────────────────── */
+.task-status-toggle { flex-shrink: 0; padding-top: 2px; }
+.status-btn {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid var(--border); background: var(--surface);
+    cursor: pointer; transition: background 0.15s, border-color 0.15s;
+}
+.status-btn.status-todo:hover { border-color: var(--primary); background: #ebf5ff; }
+.status-btn.status-in-progress {
+    border-color: var(--primary); background: var(--primary);
+    box-shadow: inset 0 0 0 3px var(--surface);
+}
+.status-btn.status-in-progress:hover { border-color: var(--success); }
+.status-btn.status-done { border-color: var(--success); background: var(--success); }
+.status-btn.status-done:hover { border-color: var(--text-muted); }
+
+/* ── Task Info ───────────────────────────────────────────── */
+.task-info { flex: 1; min-width: 0; }
+.task-title { font-size: 0.95rem; font-weight: 600; }
+.task-title.task-completed { text-decoration: line-through; color: var(--text-muted); }
+.task-desc { color: var(--text-muted); font-size: 0.8rem; margin-top: 0.2rem; }
+.task-meta { display: flex; gap: 0.4rem; margin-top: 0.4rem; flex-wrap: wrap; }
+.task-actions { display: flex; gap: 0.35rem; flex-shrink: 0; align-items: flex-start; }
+
+/* ── Badges ──────────────────────────────────────────────── */
+.badge {
+    display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px;
+    font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.badge-priority-critical { background: #fde8e4; color: #c0392b; }
+.badge-priority-high { background: #fde8e8; color: #d63031; }
+.badge-priority-medium { background: #fef9e7; color: #b7950b; }
+.badge-priority-low { background: #eef1f3; color: #636e72; }
+.badge-status-todo { background: #eef1f3; color: #636e72; }
+.badge-status-in_progress { background: #e8f4fd; color: #0984e3; }
+.badge-status-done { background: #e0f5ee; color: #00a381; }
+.badge-overdue { background: #fddede; color: #d63031; }
+
+/* ── Forms ───────────────────────────────────────────────── */
+.form-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem;
+    max-width: 600px; box-shadow: var(--shadow);
+}
+.form-group { margin-bottom: 1rem; }
+.form-group label {
+    display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.3rem;
+}
+.form-group input, .form-group textarea, .form-group select {
+    width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border);
+    border-radius: var(--radius); font-size: 0.9rem; font-family: inherit;
+    transition: border-color 0.15s;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(9, 132, 227, 0.1);
+}
+.form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.form-row .form-group { flex: 1; min-width: 140px; }
+.form-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+
+/* ── Empty State ─────────────────────────────────────────── */
+.empty-state { text-align: center; padding: 3rem 1rem; color: var(--text-muted); }
+.empty-state h2 { color: var(--text); margin-bottom: 0.5rem; }
+.empty-state p { margin-bottom: 1rem; }
+
+/* ── Modal ───────────────────────────────────────────────── */
+.modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+}
+.modal {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 1.5rem; max-width: 500px; width: 90%;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+}
+.modal h2 { margin-bottom: 1rem; font-size: 1.1rem; }
+.modal .form-actions { justify-content: flex-end; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 600px) {
+    .page-header { flex-direction: column; }
+    .header-actions { width: 100%; }
+    .summary-bar { font-size: 0.8rem; }
+    .task-main { flex-wrap: wrap; }
+    .task-actions { width: 100%; justify-content: flex-end; }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="container">
+        <a class="nav-brand" onclick="navigate('dashboard')">TaskFlow</a>
+        <button class="btn btn-primary btn-sm" onclick="showProjectForm()">+ New Project</button>
+    </div>
+</nav>
+
+<main class="container">
+    <div id="flash-container"></div>
+    <div id="app"></div>
+</main>
+
+<!-- Project Form Modal -->
+<div id="project-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeProjectForm()">
+    <div class="modal">
+        <h2 id="project-modal-title">New Project</h2>
+        <form onsubmit="saveProject(event)">
+            <input type="hidden" id="project-edit-id">
+            <div class="form-group">
+                <label for="project-name">Project Name *</label>
+                <input type="text" id="project-name" required maxlength="200" placeholder="e.g. Website Redesign">
+            </div>
+            <div class="form-group">
+                <label for="project-description">Description</label>
+                <textarea id="project-description" rows="3" placeholder="Brief description of the project..."></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <button type="button" class="btn btn-secondary" onclick="closeProjectForm()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Task Form Modal -->
+<div id="task-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeTaskForm()">
+    <div class="modal">
+        <h2 id="task-modal-title">New Task</h2>
+        <form onsubmit="saveTask(event)">
+            <input type="hidden" id="task-edit-id">
+            <input type="hidden" id="task-project-id">
+            <div class="form-group">
+                <label for="task-title">Task Title *</label>
+                <input type="text" id="task-title" required maxlength="300" placeholder="e.g. Design login page mockup">
+            </div>
+            <div class="form-group">
+                <label for="task-description">Description</label>
+                <textarea id="task-description" rows="3" placeholder="Details about this task..."></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="task-priority">Priority</label>
+                    <select id="task-priority">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
+                    </select>
+                </div>
+                <div class="form-group" id="task-status-group">
+                    <label for="task-status">Status</label>
+                    <select id="task-status">
+                        <option value="todo">To Do</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="done">Done</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="task-due-date">Due Date</label>
+                    <input type="date" id="task-due-date">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <button type="button" class="btn btn-secondary" onclick="closeTaskForm()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// ── Data Layer ──────────────────────────────────────────────
+
+function getData() {
+    const raw = localStorage.getItem("taskflow_data");
+    if (raw) return JSON.parse(raw);
+    return { projects: [], tasks: [], nextProjectId: 1, nextTaskId: 1 };
+}
+
+function saveData(data) {
+    localStorage.setItem("taskflow_data", JSON.stringify(data));
+}
+
+function getProject(id) {
+    return getData().projects.find(p => p.id === id);
+}
+
+function getProjectTasks(projectId) {
+    return getData().tasks.filter(t => t.projectId === projectId);
+}
+
+// ── Flash Messages ──────────────────────────────────────────
+
+function flash(message, type) {
+    const container = document.getElementById("flash-container");
+    const el = document.createElement("div");
+    el.className = "flash flash-" + type;
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(function() {
+        el.style.opacity = "0";
+        setTimeout(function() { el.remove(); }, 300);
+    }, 3000);
+}
+
+// ── Navigation ──────────────────────────────────────────────
+
+let currentView = "dashboard";
+let currentProjectId = null;
+let filters = { status: "all", priority: "all", sort: "created" };
+
+function navigate(view, projectId) {
+    currentView = view;
+    currentProjectId = projectId || null;
+    filters = { status: "all", priority: "all", sort: "created" };
+    render();
+}
+
+// ── Render Functions ────────────────────────────────────────
+
+function render() {
+    const app = document.getElementById("app");
+    if (currentView === "dashboard") {
+        app.innerHTML = renderDashboard();
+    } else if (currentView === "project") {
+        app.innerHTML = renderProject(currentProjectId);
+    }
+}
+
+function renderDashboard() {
+    const data = getData();
+    const projects = data.projects.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    if (projects.length === 0) {
+        return '<div class="page-header"><h1>Projects</h1></div>' +
+            '<div class="empty-state">' +
+            '<h2>No projects yet</h2>' +
+            '<p>Create your first project to start tracking tasks.</p>' +
+            '<button class="btn btn-primary" onclick="showProjectForm()">+ New Project</button>' +
+            '</div>';
+    }
+
+    let cards = "";
+    for (const p of projects) {
+        const tasks = getProjectTasks(p.id);
+        const total = tasks.length;
+        const done = tasks.filter(t => t.status === "done").length;
+        const todo = tasks.filter(t => t.status === "todo").length;
+        const inProg = tasks.filter(t => t.status === "in_progress").length;
+        const progress = total === 0 ? 0 : Math.round((done / total) * 100);
+        const desc = p.description ? '<p class="project-desc">' + escHtml(p.description).substring(0, 120) + (p.description.length > 120 ? "..." : "") + '</p>' : '';
+
+        cards += '<div class="project-card" onclick="navigate(\'project\',' + p.id + ')">' +
+            '<div class="project-card-header"><h2>' + escHtml(p.name) + '</h2></div>' +
+            desc +
+            '<div class="project-stats">' +
+            '<div class="stat"><span class="stat-num">' + total + '</span><span class="stat-label">Tasks</span></div>' +
+            '<div class="stat"><span class="stat-num">' + done + '</span><span class="stat-label">Done</span></div>' +
+            '<div class="stat"><span class="stat-num">' + progress + '%</span><span class="stat-label">Progress</span></div>' +
+            '</div>' +
+            '<div class="progress-bar-container"><div class="progress-bar" style="width:' + progress + '%"></div></div>' +
+            '</div>';
+    }
+
+    return '<div class="page-header"><h1>Projects</h1></div>' +
+        '<div class="project-grid">' + cards + '</div>';
+}
+
+function renderProject(projectId) {
+    const data = getData();
+    const project = data.projects.find(p => p.id === projectId);
+    if (!project) { navigate("dashboard"); return ""; }
+
+    let tasks = data.tasks.filter(t => t.projectId === projectId);
+
+    // Filter
+    if (filters.status !== "all") tasks = tasks.filter(t => t.status === filters.status);
+    if (filters.priority !== "all") tasks = tasks.filter(t => t.priority === filters.priority);
+
+    // Sort
+    const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+    const statusOrder = { todo: 0, in_progress: 1, done: 2 };
+    if (filters.sort === "priority") {
+        tasks.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+    } else if (filters.sort === "due_date") {
+        tasks.sort((a, b) => {
+            if (!a.dueDate && !b.dueDate) return 0;
+            if (!a.dueDate) return 1;
+            if (!b.dueDate) return -1;
+            return a.dueDate.localeCompare(b.dueDate);
+        });
+    } else if (filters.sort === "status") {
+        tasks.sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
+    } else {
+        tasks.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+
+    // Counts (unfiltered)
+    const allTasks = data.tasks.filter(t => t.projectId === projectId);
+    const total = allTasks.length;
+    const todoCount = allTasks.filter(t => t.status === "todo").length;
+    const inProgCount = allTasks.filter(t => t.status === "in_progress").length;
+    const doneCount = allTasks.filter(t => t.status === "done").length;
+    const progress = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+    const descHtml = project.description ? '<p class="subtitle">' + escHtml(project.description) + '</p>' : '';
+
+    let html = '<div class="page-header"><div><h1>' + escHtml(project.name) + '</h1>' + descHtml + '</div>' +
+        '<div class="header-actions">' +
+        '<button class="btn btn-primary" onclick="showTaskForm(' + projectId + ')">+ Add Task</button>' +
+        '<button class="btn btn-secondary" onclick="showProjectForm(' + projectId + ')">Edit</button>' +
+        '<button class="btn btn-danger" onclick="deleteProject(' + projectId + ')">Delete</button>' +
+        '</div></div>';
+
+    // Summary
+    html += '<div class="summary-bar">' +
+        '<div class="summary-item"><span class="summary-count">' + total + '</span> Total</div>' +
+        '<div class="summary-item summary-todo"><span class="summary-count">' + todoCount + '</span> To Do</div>' +
+        '<div class="summary-item summary-progress"><span class="summary-count">' + inProgCount + '</span> In Progress</div>' +
+        '<div class="summary-item summary-done"><span class="summary-count">' + doneCount + '</span> Done</div>' +
+        '<div class="progress-bar-container" style="flex:1;margin-left:1rem"><div class="progress-bar" style="width:' + progress + '%"></div></div>' +
+        '</div>';
+
+    // Filters
+    function sel(val, current) { return val === current ? " selected" : ""; }
+    html += '<div class="filters"><div class="filter-form">' +
+        '<label>Status: <select onchange="filters.status=this.value;render()">' +
+        '<option value="all"' + sel("all", filters.status) + '>All</option>' +
+        '<option value="todo"' + sel("todo", filters.status) + '>To Do</option>' +
+        '<option value="in_progress"' + sel("in_progress", filters.status) + '>In Progress</option>' +
+        '<option value="done"' + sel("done", filters.status) + '>Done</option>' +
+        '</select></label>' +
+        '<label>Priority: <select onchange="filters.priority=this.value;render()">' +
+        '<option value="all"' + sel("all", filters.priority) + '>All</option>' +
+        '<option value="critical"' + sel("critical", filters.priority) + '>Critical</option>' +
+        '<option value="high"' + sel("high", filters.priority) + '>High</option>' +
+        '<option value="medium"' + sel("medium", filters.priority) + '>Medium</option>' +
+        '<option value="low"' + sel("low", filters.priority) + '>Low</option>' +
+        '</select></label>' +
+        '<label>Sort: <select onchange="filters.sort=this.value;render()">' +
+        '<option value="created"' + sel("created", filters.sort) + '>Newest</option>' +
+        '<option value="priority"' + sel("priority", filters.sort) + '>Priority</option>' +
+        '<option value="due_date"' + sel("due_date", filters.sort) + '>Due Date</option>' +
+        '<option value="status"' + sel("status", filters.sort) + '>Status</option>' +
+        '</select></label>' +
+        '</div></div>';
+
+    // Tasks
+    if (tasks.length > 0) {
+        html += '<div class="task-list">';
+        for (const t of tasks) {
+            const isOverdue = t.dueDate && t.status !== "done" && t.dueDate < new Date().toISOString().split("T")[0];
+            const overdueClass = isOverdue ? " overdue" : "";
+            const statusLabels = { todo: "To Do", in_progress: "In Progress", done: "Done" };
+            const nextStatus = { todo: "in_progress", in_progress: "done", done: "todo" };
+            const statusBtnClass = { todo: "status-todo", in_progress: "status-in-progress", done: "status-done" };
+
+            let dueBadge = "";
+            if (t.dueDate) {
+                const d = new Date(t.dueDate + "T00:00:00");
+                const formatted = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                dueBadge = '<span class="badge ' + (isOverdue ? "badge-overdue" : "") + '">Due: ' + formatted + '</span>';
+            }
+
+            html += '<div class="task-card priority-' + t.priority + ' task-' + t.status + overdueClass + '">' +
+                '<div class="task-main">' +
+                '<div class="task-status-toggle">' +
+                '<button class="status-btn ' + statusBtnClass[t.status] + '" onclick="cycleTaskStatus(' + t.id + ',\'' + nextStatus[t.status] + '\')" title="Cycle status"></button>' +
+                '</div>' +
+                '<div class="task-info">' +
+                '<h3 class="task-title' + (t.status === "done" ? " task-completed" : "") + '">' + escHtml(t.title) + '</h3>' +
+                (t.description ? '<p class="task-desc">' + escHtml(t.description).substring(0, 200) + '</p>' : '') +
+                '<div class="task-meta">' +
+                '<span class="badge badge-priority-' + t.priority + '">' + capitalize(t.priority) + '</span>' +
+                '<span class="badge badge-status-' + t.status + '">' + statusLabels[t.status] + '</span>' +
+                dueBadge +
+                '</div></div>' +
+                '<div class="task-actions">' +
+                '<button class="btn btn-sm btn-secondary" onclick="showTaskForm(' + projectId + ',' + t.id + ')">Edit</button>' +
+                '<button class="btn btn-sm btn-danger" onclick="deleteTask(' + t.id + ')">Del</button>' +
+                '</div></div></div>';
+        }
+        html += '</div>';
+    } else {
+        const filtered = filters.status !== "all" || filters.priority !== "all";
+        html += '<div class="empty-state"><h2>No tasks' + (filtered ? " matching filters" : "") + '</h2>' +
+            '<p>' + (filtered ? 'Try changing your filter criteria.' : 'Add your first task to this project.') + '</p>' +
+            (!filtered ? '<button class="btn btn-primary" onclick="showTaskForm(' + projectId + ')">+ Add Task</button>' : '') +
+            '</div>';
+    }
+
+    return html;
+}
+
+// ── Project CRUD ────────────────────────────────────────────
+
+function showProjectForm(editId) {
+    const modal = document.getElementById("project-modal");
+    const title = document.getElementById("project-modal-title");
+    const nameInput = document.getElementById("project-name");
+    const descInput = document.getElementById("project-description");
+    const editIdInput = document.getElementById("project-edit-id");
+
+    if (editId) {
+        const p = getProject(editId);
+        title.textContent = "Edit Project";
+        nameInput.value = p.name;
+        descInput.value = p.description || "";
+        editIdInput.value = editId;
+    } else {
+        title.textContent = "New Project";
+        nameInput.value = "";
+        descInput.value = "";
+        editIdInput.value = "";
+    }
+    modal.classList.remove("hidden");
+    nameInput.focus();
+}
+
+function closeProjectForm() {
+    document.getElementById("project-modal").classList.add("hidden");
+}
+
+function saveProject(e) {
+    e.preventDefault();
+    const data = getData();
+    const editId = document.getElementById("project-edit-id").value;
+    const name = document.getElementById("project-name").value.trim();
+    const description = document.getElementById("project-description").value.trim();
+
+    if (!name) { flash("Project name is required.", "error"); return; }
+
+    if (editId) {
+        const p = data.projects.find(p => p.id === parseInt(editId));
+        p.name = name;
+        p.description = description;
+        flash("Project updated.", "success");
+    } else {
+        data.projects.push({
+            id: data.nextProjectId++,
+            name: name,
+            description: description,
+            createdAt: new Date().toISOString()
+        });
+        flash('Project "' + name + '" created.', "success");
+    }
+
+    saveData(data);
+    closeProjectForm();
+
+    if (editId) {
+        navigate("project", parseInt(editId));
+    } else {
+        navigate("project", data.nextProjectId - 1);
+    }
+}
+
+function deleteProject(id) {
+    if (!confirm("Delete this project and all its tasks?")) return;
+    const data = getData();
+    const p = data.projects.find(p => p.id === id);
+    data.projects = data.projects.filter(p => p.id !== id);
+    data.tasks = data.tasks.filter(t => t.projectId !== id);
+    saveData(data);
+    flash('Project "' + p.name + '" deleted.', "success");
+    navigate("dashboard");
+}
+
+// ── Task CRUD ───────────────────────────────────────────────
+
+function showTaskForm(projectId, editId) {
+    const modal = document.getElementById("task-modal");
+    const title = document.getElementById("task-modal-title");
+    const titleInput = document.getElementById("task-title");
+    const descInput = document.getElementById("task-description");
+    const priorityInput = document.getElementById("task-priority");
+    const statusInput = document.getElementById("task-status");
+    const statusGroup = document.getElementById("task-status-group");
+    const dueDateInput = document.getElementById("task-due-date");
+    const editIdInput = document.getElementById("task-edit-id");
+    const projectIdInput = document.getElementById("task-project-id");
+
+    projectIdInput.value = projectId;
+
+    if (editId) {
+        const t = getData().tasks.find(t => t.id === editId);
+        title.textContent = "Edit Task";
+        titleInput.value = t.title;
+        descInput.value = t.description || "";
+        priorityInput.value = t.priority;
+        statusInput.value = t.status;
+        dueDateInput.value = t.dueDate || "";
+        editIdInput.value = editId;
+        statusGroup.classList.remove("hidden");
+    } else {
+        title.textContent = "New Task";
+        titleInput.value = "";
+        descInput.value = "";
+        priorityInput.value = "medium";
+        statusInput.value = "todo";
+        dueDateInput.value = "";
+        editIdInput.value = "";
+        statusGroup.classList.add("hidden");
+    }
+    modal.classList.remove("hidden");
+    titleInput.focus();
+}
+
+function closeTaskForm() {
+    document.getElementById("task-modal").classList.add("hidden");
+}
+
+function saveTask(e) {
+    e.preventDefault();
+    const data = getData();
+    const editId = document.getElementById("task-edit-id").value;
+    const projectId = parseInt(document.getElementById("task-project-id").value);
+    const title = document.getElementById("task-title").value.trim();
+    const description = document.getElementById("task-description").value.trim();
+    const priority = document.getElementById("task-priority").value;
+    const status = document.getElementById("task-status").value;
+    const dueDate = document.getElementById("task-due-date").value || null;
+
+    if (!title) { flash("Task title is required.", "error"); return; }
+
+    if (editId) {
+        const t = data.tasks.find(t => t.id === parseInt(editId));
+        t.title = title;
+        t.description = description;
+        t.priority = priority;
+        t.status = status;
+        t.dueDate = dueDate;
+        flash("Task updated.", "success");
+    } else {
+        data.tasks.push({
+            id: data.nextTaskId++,
+            projectId: projectId,
+            title: title,
+            description: description,
+            priority: priority,
+            status: "todo",
+            dueDate: dueDate,
+            createdAt: new Date().toISOString()
+        });
+        flash('Task "' + title + '" created.', "success");
+    }
+
+    saveData(data);
+    closeTaskForm();
+    navigate("project", projectId);
+}
+
+function cycleTaskStatus(taskId, newStatus) {
+    const data = getData();
+    const t = data.tasks.find(t => t.id === taskId);
+    t.status = newStatus;
+    saveData(data);
+    render();
+}
+
+function deleteTask(taskId) {
+    if (!confirm("Delete this task?")) return;
+    const data = getData();
+    data.tasks = data.tasks.filter(t => t.id !== taskId);
+    saveData(data);
+    flash("Task deleted.", "success");
+    render();
+}
+
+// ── Helpers ─────────────────────────────────────────────────
+
+function escHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+function capitalize(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+// ── Init ────────────────────────────────────────────────────
+
+render();
+</script>
+</body>
+</html>
