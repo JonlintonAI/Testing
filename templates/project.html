@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} - TaskFlow{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{{ project.name }}</h1>
+        {% if project.description %}
+        <p class="subtitle">{{ project.description }}</p>
+        {% endif %}
+    </div>
+    <div class="header-actions">
+        <a href="{{ url_for('new_task', project_id=project.id) }}" class="btn btn-primary">+ Add Task</a>
+        <a href="{{ url_for('edit_project', project_id=project.id) }}" class="btn btn-secondary">Edit</a>
+        <form method="POST" action="{{ url_for('delete_project', project_id=project.id) }}" class="inline-form"
+              onsubmit="return confirm('Delete this project and all its tasks?')">
+            <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+    </div>
+</div>
+
+<!-- Summary bar -->
+<div class="summary-bar">
+    {% set counts = project.task_counts %}
+    <div class="summary-item">
+        <span class="summary-count">{{ counts.total }}</span> Total
+    </div>
+    <div class="summary-item summary-todo">
+        <span class="summary-count">{{ counts.todo }}</span> To Do
+    </div>
+    <div class="summary-item summary-progress">
+        <span class="summary-count">{{ counts.in_progress }}</span> In Progress
+    </div>
+    <div class="summary-item summary-done">
+        <span class="summary-count">{{ counts.done }}</span> Done
+    </div>
+    <div class="progress-bar-container" style="flex: 1; margin-left: 1rem;">
+        <div class="progress-bar" style="width: {{ project.progress }}%"></div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="filters">
+    <form method="GET" action="{{ url_for('view_project', project_id=project.id) }}" class="filter-form">
+        <label>Status:
+            <select name="status" onchange="this.form.submit()">
+                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+                <option value="todo" {% if status_filter == 'todo' %}selected{% endif %}>To Do</option>
+                <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+                <option value="done" {% if status_filter == 'done' %}selected{% endif %}>Done</option>
+            </select>
+        </label>
+        <label>Priority:
+            <select name="priority" onchange="this.form.submit()">
+                <option value="all" {% if priority_filter == 'all' %}selected{% endif %}>All</option>
+                <option value="critical" {% if priority_filter == 'critical' %}selected{% endif %}>Critical</option>
+                <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+                <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+                <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+            </select>
+        </label>
+        <label>Sort:
+            <select name="sort" onchange="this.form.submit()">
+                <option value="created" {% if sort_by == 'created' %}selected{% endif %}>Newest</option>
+                <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>Priority</option>
+                <option value="due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due Date</option>
+                <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+            </select>
+        </label>
+    </form>
+</div>
+
+<!-- Task List -->
+{% if tasks %}
+<div class="task-list">
+    {% for task in tasks %}
+    <div class="task-card task-{{ task.status }} priority-{{ task.priority }} {% if task.is_overdue %}overdue{% endif %}">
+        <div class="task-main">
+            <div class="task-status-toggle">
+                <form method="POST" action="{{ url_for('update_task_status', task_id=task.id) }}">
+                    {% if task.status == 'todo' %}
+                    <input type="hidden" name="status" value="in_progress">
+                    <button type="submit" class="status-btn status-todo" title="Mark In Progress"></button>
+                    {% elif task.status == 'in_progress' %}
+                    <input type="hidden" name="status" value="done">
+                    <button type="submit" class="status-btn status-in-progress" title="Mark Done"></button>
+                    {% else %}
+                    <input type="hidden" name="status" value="todo">
+                    <button type="submit" class="status-btn status-done" title="Mark To Do"></button>
+                    {% endif %}
+                </form>
+            </div>
+            <div class="task-info">
+                <h3 class="task-title {% if task.status == 'done' %}task-completed{% endif %}">{{ task.title }}</h3>
+                {% if task.description %}
+                <p class="task-desc">{{ task.description[:200] }}</p>
+                {% endif %}
+                <div class="task-meta">
+                    <span class="badge badge-priority-{{ task.priority }}">{{ task.priority|capitalize }}</span>
+                    <span class="badge badge-status-{{ task.status }}">
+                        {% if task.status == 'todo' %}To Do{% elif task.status == 'in_progress' %}In Progress{% else %}Done{% endif %}
+                    </span>
+                    {% if task.due_date %}
+                    <span class="badge {% if task.is_overdue %}badge-overdue{% endif %}">
+                        Due: {{ task.due_date.strftime('%b %d, %Y') }}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="task-actions">
+                <a href="{{ url_for('edit_task', task_id=task.id) }}" class="btn btn-sm btn-secondary">Edit</a>
+                <form method="POST" action="{{ url_for('delete_task', task_id=task.id) }}" class="inline-form"
+                      onsubmit="return confirm('Delete this task?')">
+                    <button type="submit" class="btn btn-sm btn-danger">Del</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <h2>No tasks{% if status_filter != 'all' or priority_filter != 'all' %} matching filters{% endif %}</h2>
+    <p>{% if status_filter == 'all' and priority_filter == 'all' %}Add your first task to this project.{% else %}Try changing your filter criteria.{% endif %}</p>
+    {% if status_filter == 'all' and priority_filter == 'all' %}
+    <a href="{{ url_for('new_task', project_id=project.id) }}" class="btn btn-primary">+ Add Task</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

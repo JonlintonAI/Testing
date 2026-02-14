@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{% if task %}Edit Task{% else %}New Task{% endif %} - TaskFlow{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if task %}Edit Task{% else %}New Task{% endif %}</h1>
+    <p class="subtitle">Project: {{ project.name }}</p>
+</div>
+
+<form method="POST" class="form-card">
+    <div class="form-group">
+        <label for="title">Task Title *</label>
+        <input type="text" id="title" name="title" required maxlength="300"
+               value="{{ task.title if task else '' }}"
+               placeholder="e.g. Design login page mockup">
+    </div>
+    <div class="form-group">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3"
+                  placeholder="Details about this task...">{{ task.description if task else '' }}</textarea>
+    </div>
+    <div class="form-row">
+        <div class="form-group">
+            <label for="priority">Priority</label>
+            <select id="priority" name="priority">
+                <option value="low" {% if task and task.priority == 'low' %}selected{% endif %}>Low</option>
+                <option value="medium" {% if not task or task.priority == 'medium' %}selected{% endif %}>Medium</option>
+                <option value="high" {% if task and task.priority == 'high' %}selected{% endif %}>High</option>
+                <option value="critical" {% if task and task.priority == 'critical' %}selected{% endif %}>Critical</option>
+            </select>
+        </div>
+        {% if task %}
+        <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="todo" {% if task.status == 'todo' %}selected{% endif %}>To Do</option>
+                <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                <option value="done" {% if task.status == 'done' %}selected{% endif %}>Done</option>
+            </select>
+        </div>
+        {% endif %}
+        <div class="form-group">
+            <label for="due_date">Due Date</label>
+            <input type="date" id="due_date" name="due_date"
+                   value="{{ task.due_date.strftime('%Y-%m-%d') if task and task.due_date else '' }}">
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{% if task %}Save Changes{% else %}Create Task{% endif %}</button>
+        <a href="{{ url_for('view_project', project_id=project.id) }}" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}
