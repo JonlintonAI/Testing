@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-header">
     <h1>{% if task %}Edit Task{% else %}New Task{% endif %}</h1>
-    <p class="subtitle">Project: {{ project.name }}</p>
+    <p class="subtitle">Project: <a href="{{ url_for('view_project', project_id=project.id) }}">{{ project.name }}</a></p>
 </div>
 
 <form method="POST" class="form-card">
@@ -45,6 +45,20 @@
                    value="{{ task.due_date.strftime('%Y-%m-%d') if task and task.due_date else '' }}">
         </div>
     </div>
+    {% if labels %}
+    <div class="form-group">
+        <label>Labels</label>
+        <div class="checkbox-group">
+            {% for label in labels %}
+            <label class="checkbox-label">
+                <input type="checkbox" name="labels" value="{{ label.id }}"
+                       {% if task and label in task.labels %}checked{% endif %}>
+                <span class="label-pill" style="background: {{ label.color }}20; color: {{ label.color }}; border: 1px solid {{ label.color }}40;">{{ label.name }}</span>
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
     <div class="form-actions">
         <button type="submit" class="btn btn-primary">{% if task %}Save Changes{% else %}Create Task{% endif %}</button>
         <a href="{{ url_for('view_project', project_id=project.id) }}" class="btn btn-secondary">Cancel</a>

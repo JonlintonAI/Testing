@@ -8,24 +8,39 @@
 </head>
 <body>
     <nav class="navbar">
-        <div class="container">
-            <a href="{{ url_for('index') }}" class="nav-brand">TaskFlow</a>
-            <a href="{{ url_for('new_project') }}" class="btn btn-primary btn-sm">+ New Project</a>
+        <div class="nav-inner">
+            <a href="{{ url_for('dashboard') }}" class="nav-brand">
+                <span class="brand-icon">TF</span>
+                TaskFlow
+            </a>
+            <div class="nav-links">
+                <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
+                <a href="{{ url_for('project_list') }}" class="nav-link {% if request.endpoint in ('project_list', 'view_project', 'board') %}active{% endif %}">Projects</a>
+                <a href="{{ url_for('label_list') }}" class="nav-link {% if request.endpoint == 'label_list' %}active{% endif %}">Labels</a>
+            </div>
+            <div class="nav-actions">
+                <form action="{{ url_for('search') }}" method="GET" class="nav-search">
+                    <input type="text" name="q" placeholder="Search tasks..." value="{{ request.args.get('q', '') }}">
+                </form>
+                <a href="{{ url_for('new_project') }}" class="btn btn-primary btn-sm">+ New Project</a>
+            </div>
         </div>
     </nav>
 
-    <main class="container">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-        <div class="flash-messages">
-            {% for category, message in messages %}
-            <div class="flash flash-{{ category }}">{{ message }}</div>
-            {% endfor %}
-        </div>
-        {% endif %}
-        {% endwith %}
+    <main class="main-content">
+        <div class="container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
 
-        {% block content %}{% endblock %}
+            {% block content %}{% endblock %}
+        </div>
     </main>
 
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>

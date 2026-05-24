@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}TaskFlow - Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Dashboard</h1>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-card-value">{{ projects|length }}</div>
+        <div class="stat-card-label">Projects</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-value">{{ total_tasks }}</div>
+        <div class="stat-card-label">Total Tasks</div>
+    </div>
+    <div class="stat-card stat-card-success">
+        <div class="stat-card-value">{{ done_tasks }}</div>
+        <div class="stat-card-label">Completed</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-value">{{ in_progress_tasks }}</div>
+        <div class="stat-card-label">In Progress</div>
+    </div>
+    <div class="stat-card {% if overdue_tasks %}stat-card-danger{% endif %}">
+        <div class="stat-card-value">{{ overdue_tasks|length }}</div>
+        <div class="stat-card-label">Overdue</div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Left Column -->
+    <div class="dashboard-col">
+        {% if overdue_tasks %}
+        <div class="dashboard-section">
+            <h2 class="section-title section-title-danger">Overdue Tasks</h2>
+            <div class="task-list-compact">
+                {% for task in overdue_tasks %}
+                <a href="{{ url_for('task_detail', task_id=task.id) }}" class="task-row overdue">
+                    <span class="badge badge-priority-{{ task.priority }}">{{ task.priority[:1]|upper }}</span>
+                    <span class="task-row-title">{{ task.title }}</span>
+                    <span class="task-row-meta">Due {{ task.due_date.strftime('%b %d') }}</span>
+                    <span class="task-row-project">{{ task.project.name }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if upcoming_tasks %}
+        <div class="dashboard-section">
+            <h2 class="section-title">Upcoming (Next 7 Days)</h2>
+            <div class="task-list-compact">
+                {% for task in upcoming_tasks %}
+                <a href="{{ url_for('task_detail', task_id=task.id) }}" class="task-row">
+                    <span class="badge badge-priority-{{ task.priority }}">{{ task.priority[:1]|upper }}</span>
+                    <span class="task-row-title">{{ task.title }}</span>
+                    <span class="task-row-meta">Due {{ task.due_date.strftime('%b %d') }}</span>
+                    <span class="task-row-project">{{ task.project.name }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2 class="section-title">Projects</h2>
+                <a href="{{ url_for('new_project') }}" class="btn btn-sm btn-secondary">+ New</a>
+            </div>
+            {% if projects %}
+            <div class="project-list-compact">
+                {% for project in projects %}
+                <a href="{{ url_for('view_project', project_id=project.id) }}" class="project-row">
+                    <div class="project-row-info">
+                        <span class="project-row-name">{{ project.name }}</span>
+                        <span class="project-row-count">{{ project.task_counts.total }} tasks</span>
+                    </div>
+                    <div class="progress-bar-container" style="width: 120px;">
+                        <div class="progress-bar" style="width: {{ project.progress }}%"></div>
+                    </div>
+                    <span class="project-row-pct">{{ project.progress }}%</span>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state-sm">
+                <p>No projects yet.</p>
+                <a href="{{ url_for('new_project') }}" class="btn btn-primary btn-sm">Create First Project</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="dashboard-col dashboard-col-narrow">
+        <div class="dashboard-section">
+            <h2 class="section-title">Recent Activity</h2>
+            {% if recent_activity %}
+            <div class="activity-feed">
+                {% for entry in recent_activity %}
+                <div class="activity-item">
+                    <div class="activity-icon activity-icon-{{ entry.action }}"></div>
+                    <div class="activity-content">
+                        <p class="activity-detail">{{ entry.detail }}</p>
+                        <span class="activity-time">{{ entry.created_at.strftime('%b %d, %H:%M') }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted">No activity yet. Create a project to get started.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Labels - TaskFlow{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Labels</h1>
+</div>
+
+<div class="labels-layout">
+    <div class="form-card" style="max-width: 400px;">
+        <h3 style="margin-bottom: 1rem;">Create Label</h3>
+        <form method="POST" action="{{ url_for('new_label') }}">
+            <div class="form-group">
+                <label for="name">Name</label>
+                <input type="text" id="name" name="name" required maxlength="50" placeholder="e.g. Bug, Feature, Urgent">
+            </div>
+            <div class="form-group">
+                <label for="color">Color</label>
+                <div class="color-picker-row">
+                    <input type="color" id="color" name="color" value="#0984e3">
+                    <span class="color-preview" id="color-preview" style="background: #0984e3;"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Label</button>
+        </form>
+    </div>
+
+    {% if labels %}
+    <div class="label-grid">
+        {% for label in labels %}
+        <div class="label-card">
+            <div class="label-card-info">
+                <span class="label-pill-lg" style="background: {{ label.color }}20; color: {{ label.color }}; border: 1px solid {{ label.color }}40;">{{ label.name }}</span>
+                <span class="text-muted text-sm">{{ label.tasks|length }} task{{ 's' if label.tasks|length != 1 }}</span>
+            </div>
+            <form method="POST" action="{{ url_for('delete_label', label_id=label.id) }}" class="inline-form"
+                  onsubmit="return confirm('Delete this label? It will be removed from all tasks.')">
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state-sm">
+        <p>No labels created yet. Labels help you categorize and filter tasks.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

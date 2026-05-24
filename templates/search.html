@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Search - TaskFlow{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Search</h1>
+</div>
+
+<form action="{{ url_for('search') }}" method="GET" class="search-form-lg">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search tasks and projects..." autofocus>
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+{% if q %}
+<div class="search-results">
+    {% if projects %}
+    <div class="dashboard-section">
+        <h2 class="section-title">Projects ({{ projects|length }})</h2>
+        <div class="project-list-compact">
+            {% for project in projects %}
+            <a href="{{ url_for('view_project', project_id=project.id) }}" class="project-row">
+                <div class="project-row-info">
+                    <span class="project-row-name">{{ project.name }}</span>
+                    <span class="project-row-count">{{ project.task_counts.total }} tasks</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if tasks %}
+    <div class="dashboard-section">
+        <h2 class="section-title">Tasks ({{ tasks|length }})</h2>
+        <div class="task-list-compact">
+            {% for task in tasks %}
+            <a href="{{ url_for('task_detail', task_id=task.id) }}" class="task-row">
+                <span class="badge badge-priority-{{ task.priority }}">{{ task.priority[:1]|upper }}</span>
+                <span class="task-row-title">{{ task.title }}</span>
+                <span class="badge badge-status-{{ task.status }}">
+                    {% if task.status == 'todo' %}To Do{% elif task.status == 'in_progress' %}In Progress{% else %}Done{% endif %}
+                </span>
+                <span class="task-row-project">{{ task.project.name }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not tasks and not projects %}
+    <div class="empty-state">
+        <h2>No results for "{{ q }}"</h2>
+        <p>Try different keywords.</p>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

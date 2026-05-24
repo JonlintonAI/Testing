@@ -1,39 +1,47 @@
 {% extends "base.html" %}
-{% block title %}TaskFlow - Dashboard{% endblock %}
+{% block title %}Projects - TaskFlow{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <h1>Projects</h1>
+    <a href="{{ url_for('new_project') }}" class="btn btn-primary">+ New Project</a>
 </div>
 
 {% if projects %}
 <div class="project-grid">
     {% for project in projects %}
-    <a href="{{ url_for('view_project', project_id=project.id) }}" class="project-card">
-        <div class="project-card-header">
-            <h2>{{ project.name }}</h2>
-        </div>
-        {% if project.description %}
-        <p class="project-desc">{{ project.description[:120] }}{% if project.description|length > 120 %}...{% endif %}</p>
-        {% endif %}
-        <div class="project-stats">
-            <div class="stat">
-                <span class="stat-num">{{ project.task_counts.total }}</span>
-                <span class="stat-label">Tasks</span>
+    <div class="project-card">
+        <a href="{{ url_for('view_project', project_id=project.id) }}" class="project-card-link">
+            <div class="project-card-header">
+                <h2>{{ project.name }}</h2>
             </div>
-            <div class="stat">
-                <span class="stat-num">{{ project.task_counts.done }}</span>
-                <span class="stat-label">Done</span>
+            {% if project.description %}
+            <p class="project-desc">{{ project.description[:120] }}{% if project.description|length > 120 %}...{% endif %}</p>
+            {% endif %}
+            <div class="project-stats">
+                <div class="stat">
+                    <span class="stat-num">{{ project.task_counts.total }}</span>
+                    <span class="stat-label">Tasks</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-num">{{ project.task_counts.done }}</span>
+                    <span class="stat-label">Done</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-num">{{ project.progress }}%</span>
+                    <span class="stat-label">Progress</span>
+                </div>
             </div>
-            <div class="stat">
-                <span class="stat-num">{{ project.progress }}%</span>
-                <span class="stat-label">Progress</span>
+            <div class="progress-bar-container">
+                <div class="progress-bar" style="width: {{ project.progress }}%"></div>
             </div>
+        </a>
+        <div class="project-card-actions">
+            <a href="{{ url_for('view_project', project_id=project.id) }}" class="btn btn-sm btn-secondary">List View</a>
+            <a href="{{ url_for('board', project_id=project.id) }}" class="btn btn-sm btn-secondary">Board</a>
+            <a href="{{ url_for('edit_project', project_id=project.id) }}" class="btn btn-sm btn-secondary">Edit</a>
         </div>
-        <div class="progress-bar-container">
-            <div class="progress-bar" style="width: {{ project.progress }}%"></div>
-        </div>
-    </a>
+    </div>
     {% endfor %}
 </div>
 {% else %}
